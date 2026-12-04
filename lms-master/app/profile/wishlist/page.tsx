@@ -5,7 +5,7 @@ import { Heart, Trash2 } from "lucide-react";
 import { Course, send } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import CourseCard from "@/components/CourseCard";
-import { button, Flash, Msg, PageHeader, State } from "@/components/ui";
+import { button, Flash, money, Msg, PageHeader, State } from "@/components/ui";
 
 export default function Wishlist() {
   const { data, loading, error, reload } = useApi<Course[]>("/wishlist");
@@ -42,13 +42,20 @@ export default function Wishlist() {
               course={c}
               footer={
                 <div className="flex w-full gap-2">
-                  <button
-                    className={`${button("primary", "sm")} flex-1`}
-                    disabled={busy === c.id}
-                    onClick={() => act(c, async () => { await send("POST", `/courses/${c.id}/enroll`); await send("DELETE", `/wishlist/${c.id}`); }, `You're enrolled in “${c.title}”.`)}
-                  >
-                    Enroll
-                  </button>
+                  {c.price ? (
+                    // Paid courses are bought at checkout; the free enroll would refuse them.
+                    <Link href={`/checkout?course=${c.id}`} className={`${button("primary", "sm")} flex-1`}>
+                      Buy · {money(c.price, c.currency_code ?? "USD")}
+                    </Link>
+                  ) : (
+                    <button
+                      className={`${button("primary", "sm")} flex-1`}
+                      disabled={busy === c.id}
+                      onClick={() => act(c, async () => { await send("POST", `/courses/${c.id}/enroll`); await send("DELETE", `/wishlist/${c.id}`); }, `You're enrolled in “${c.title}”.`)}
+                    >
+                      Enroll
+                    </button>
+                  )}
                   <button
                     className={button("secondary", "sm")}
                     disabled={busy === c.id}

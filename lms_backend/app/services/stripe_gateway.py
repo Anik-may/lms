@@ -33,6 +33,10 @@ class StripeError(Exception):
     """Stripe refused or could not be reached. The message is safe to show the shopper."""
 
 
+class NotFound(StripeError):
+    """Stripe has no such object, e.g. a session made with another account's key."""
+
+
 class BadSignature(Exception):
     """A webhook call that Stripe did not sign."""
 
@@ -83,6 +87,10 @@ async def _call(fn, *args, **kwargs):
     # The SDK is blocking; keep it off the event loop.
     try:
         return await asyncio.to_thread(fn, *args, **kwargs)
+    except stripe.InvalidRequestError as e:
+        if e.code == "resource_missing":
+            raise NotFound(e.user_message or "Payment not found.") from e
+        raise StripeError(e.user_message or "The payment service is unavailable. Try again shortly.") from e
     except stripe.StripeError as e:
         raise StripeError(e.user_message or "The payment service is unavailable. Try again shortly.") from e
 
@@ -153,6 +161,22 @@ async def get_session(session_id: str) -> StripeSession:
         {"expand": ["payment_intent.latest_charge"]},
     )
     return _session(s)
+
+
+async def expire_session(session_id: str) -> StripeSession:
+    """Close an open Checkout page so it can no longer be paid. Fails if it isn't open."""
+    s = await _call(_client().v1.checkout.sessions.expire, session_id)
+    return _session(s)
+
+
+async def refund(payment_intent_id: str, idempotency_key: str) -> str:
+    """Give back a whole payment. The key makes repeats harmless. Returns the refund id."""
+    r = await _call(
+        _client().v1.refunds.create,
+        {"payment_intent": payment_intent_id},
+        {"idempotency_key": idempotency_key},
+    )
+    return r.id
 
 
 def parse_event(payload: bytes, signature: str | None) -> tuple[str, str | None]:

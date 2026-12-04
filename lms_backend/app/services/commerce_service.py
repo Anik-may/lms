@@ -27,6 +27,27 @@ DEFAULT_CURRENCY = "USD"
 PLATFORM_COMMISSION_PERCENT = Decimal("30.00")
 
 
+async def _owned_courses(
+    db: AsyncSession, user_id: uuid.UUID, course_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    """Of these courses, the ones the user is already enrolled in (id -> title)."""
+    if not course_ids:
+        return {}
+    rows = await db.execute(
+        select(Course.id, Course.title)
+        .join(Enrollment, Enrollment.course_id == Course.id)
+        .where(Enrollment.user_id == user_id, Course.id.in_(course_ids))
+    )
+    return {cid: title for cid, title in rows.all()}
+
+
+def _already_own(titles) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail=f"You already own {', '.join(f'“{t}”' for t in titles)}",
+    )
+
+
 async def get_or_create_cart(db: AsyncSession, user_id: uuid.UUID) -> Cart:
     cart = await db.scalar(
         select(Cart)
@@ -86,6 +107,37 @@ async def checkout(db: AsyncSession, user_id: uuid.UUID, idempotency_key: str) -
     cart = await get_or_create_cart(db, user_id)
     if not cart.items:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cart is empty")
+    course_ids = [i.course_id for i in cart.items]
+
+    # An older unpaid order for the same course: settle it with Stripe first (it may have been
+    # paid in a tab that never came back), then retire it so it can't be paid as well.
+    stale = (await db.scalars(
+        select(Order)
+        .where(
+            Order.user_id == user_id,
+            Order.status == OrderStatus.PENDING,
+            Order.id.in_(select(OrderItem.order_id).where(OrderItem.course_id.in_(course_ids))),
+        )
+        .options(selectinload(Order.items))
+        .with_for_update()
+    )).all()
+    try:
+        for old in stale:
+            await _sync_stripe_payments(db, old)
+            if old.status == OrderStatus.PENDING:
+                old.status = OrderStatus.CANCELLED
+                await _sync_stripe_payments(db, old, close=True)
+    except stripe_gateway.StripeError as e:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(e))
+
+    owned = await _owned_courses(db, user_id, course_ids)
+    if owned:
+        for cart_item in list(cart.items):
+            if cart_item.course_id in owned:
+                await db.delete(cart_item)
+        await db.commit()
+        raise _already_own(owned.values())
 
     order_items: list[OrderItem] = []
     subtotal = Decimal("0")
@@ -151,7 +203,12 @@ def payment_providers() -> list[str]:
     """Providers this deployment can take payment through: the real Stripe when it has a
     key, otherwise the fake one so demos still work."""
     cards = STRIPE if stripe_gateway.enabled() else CARD
-    return [cards, MOCK] if settings.allow_mock_payments else [cards]
+    return [cards, MOCK] if _mock_allowed() else [cards]
+
+
+def _mock_allowed() -> bool:
+    # Never next to a real Stripe account: a free "test payment" would skip paying.
+    return settings.allow_mock_payments and not stripe_gateway.enabled()
 
 
 def _verify_payment(order: Order, provider: str) -> None:
@@ -161,7 +218,7 @@ def _verify_payment(order: Order, provider: str) -> None:
         if provider != FREE:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Free orders use provider 'free'")
         return
-    if provider == MOCK and settings.allow_mock_payments:
+    if provider == MOCK and _mock_allowed():
         return
     if provider == MOCK:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Test payments are turned off")
@@ -186,6 +243,22 @@ async def _pending_order(db: AsyncSession, user_id: uuid.UUID, order_id: uuid.UU
     return order
 
 
+async def _payable_order(db: AsyncSession, user_id: uuid.UUID, order_id: uuid.UUID) -> Order:
+    """A pending order the user can still pay. One for a course they already own (bought in
+    another order, or added by a teacher) is cancelled instead of charged."""
+    order = await _pending_order(db, user_id, order_id)
+    owned = await _owned_courses(db, user_id, [i.course_id for i in order.items])
+    if owned:
+        order.status = OrderStatus.CANCELLED
+        try:
+            await _sync_stripe_payments(db, order, close=True)
+        except stripe_gateway.StripeError:
+            logger.exception("Could not close Stripe sessions of order %s", order.id)
+        await db.commit()
+        raise _already_own(owned.values())
+    return order
+
+
 async def capture_payment(
     db: AsyncSession,
     user_id: uuid.UUID,
@@ -193,7 +266,7 @@ async def capture_payment(
     provider: str,
     provider_payment_id: str,
 ) -> Payment:
-    order = await _pending_order(db, user_id, order_id)
+    order = await _payable_order(db, user_id, order_id)
     _verify_payment(order, provider)
     reused = await db.scalar(
         select(Payment.id).where(
@@ -220,7 +293,7 @@ async def pay_with_card(
     on the order and returned to the shopper as 402 with Stripe's code and message."""
     if stripe_gateway.enabled():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Pay with Stripe through /orders/{id}/pay/stripe")
-    order = await _pending_order(db, user_id, order_id)
+    order = await _payable_order(db, user_id, order_id)
     if order.grand_total == 0:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This order is free; no card needed")
     try:
@@ -271,13 +344,17 @@ async def start_stripe_checkout(db: AsyncSession, user: User, order_id: uuid.UUI
     """Open a Stripe Checkout page for a pending order and return its address. A session
     that is still open is reused, so paying twice for one order takes real effort."""
     _require_stripe()
-    order = await _pending_order(db, user.id, order_id)
+    order = await _payable_order(db, user.id, order_id)
     if order.grand_total == 0:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This order is free; no payment needed")
 
     try:
         for payment in await _stripe_payments(db, order.id):
-            session = await stripe_gateway.get_session(payment.provider_payment_id)
+            try:
+                session = await stripe_gateway.get_session(payment.provider_payment_id)
+            except stripe_gateway.NotFound:
+                payment.status = PaymentStatus.CANCELLED
+                continue
             if await _apply_stripe_session(db, order, payment, session):
                 await db.commit()
                 raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Order is already PAID")
@@ -334,11 +411,21 @@ async def _apply_stripe_session(
         if session.amount_total != expected or (session.currency or "").upper() != order.currency_code:
             logger.error("Stripe session %s paid %s %s, order %s expects %s %s", session.id,
                          session.amount_total, session.currency, order.id, expected, order.currency_code)
+            await _refund(payment, session)
             return False
         if order.status != OrderStatus.PENDING:
-            # Paid some other way in the meantime; this charge needs refunding by hand.
-            logger.error("Stripe session %s paid for order %s, which is already %s",
-                         session.id, order.id, order.status.value)
+            # Paid after the order was cancelled or paid some other way.
+            logger.warning("Stripe session %s paid for order %s, which is already %s; refunding",
+                           session.id, order.id, order.status.value)
+            await _refund(payment, session)
+            return False
+        owned = await _owned_courses(db, order.user_id, [i.course_id for i in order.items])
+        if owned:
+            # Enrolled some other way while paying (another order, or a teacher added them).
+            logger.warning("Stripe session %s paid for courses user %s already owns; refunding",
+                           session.id, order.user_id)
+            order.status = OrderStatus.CANCELLED
+            await _refund(payment, session)
             return False
         await _mark_paid(db, order.user_id, order, STRIPE, session.payment_intent_id or session.id,
                          session.card_brand, session.card_last4, payment=payment, commit=False)
@@ -348,6 +435,36 @@ async def _apply_stripe_session(
     elif session.status == "complete" and session.payment_status == "unpaid":
         pass  # a slow payment method; Stripe tells the webhook when it lands or fails
     return False
+
+
+async def _refund(payment: Payment, session: stripe_gateway.StripeSession) -> None:
+    """Give a Checkout payment back in full and record it. Safe to repeat."""
+    if session.payment_intent_id:
+        await stripe_gateway.refund(session.payment_intent_id, idempotency_key=f"refund-{session.id}")
+    payment.status = PaymentStatus.REFUNDED
+    payment.card_brand, payment.card_last4 = session.card_brand, session.card_last4
+
+
+async def _sync_stripe_payments(db: AsyncSession, order: Order, close: bool = False) -> None:
+    """Bring the order's unfinished Checkout sessions up to date with Stripe. With close, open
+    ones are expired so they can't be paid any more. The caller holds the order lock."""
+    if not stripe_gateway.enabled():
+        return
+    for payment in await _stripe_payments(db, order.id):
+        try:
+            session = await stripe_gateway.get_session(payment.provider_payment_id)
+            if close and session.status == "open":
+                try:
+                    session = await stripe_gateway.expire_session(session.id)
+                except stripe_gateway.NotFound:
+                    raise
+                except stripe_gateway.StripeError:
+                    # Completed between the two calls: look again and refund if it was paid.
+                    session = await stripe_gateway.get_session(session.id)
+        except stripe_gateway.NotFound:
+            payment.status = PaymentStatus.CANCELLED  # not in this Stripe account
+            continue
+        await _apply_stripe_session(db, order, payment, session)
 
 
 async def sync_stripe_order(db: AsyncSession, order_id: uuid.UUID, user_id: uuid.UUID | None = None) -> Order:
@@ -360,9 +477,7 @@ async def sync_stripe_order(db: AsyncSession, order_id: uuid.UUID, user_id: uuid
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
     if stripe_gateway.enabled():
         try:
-            for payment in await _stripe_payments(db, order.id):
-                session = await stripe_gateway.get_session(payment.provider_payment_id)
-                await _apply_stripe_session(db, order, payment, session)
+            await _sync_stripe_payments(db, order)
         except stripe_gateway.StripeError as e:
             await db.rollback()
             raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(e))
@@ -373,6 +488,28 @@ async def sync_stripe_order(db: AsyncSession, order_id: uuid.UUID, user_id: uuid
         .options(selectinload(Order.items), selectinload(Order.payments))
         .execution_options(populate_existing=True)
     )
+
+
+async def reconcile_stripe_payments() -> int:
+    """Settle every order with an unfinished Stripe payment. Run on a timer so shoppers who
+    paid but never came back are enrolled even without webhooks. Returns orders checked."""
+    if not stripe_gateway.enabled():
+        return 0
+    from app.core.database import AsyncSessionLocal
+
+    async with AsyncSessionLocal() as db:
+        order_ids = (await db.scalars(
+            select(Payment.order_id)
+            .where(Payment.provider == STRIPE, Payment.status == PaymentStatus.PENDING)
+            .distinct()
+        )).all()
+    for order_id in order_ids:
+        async with AsyncSessionLocal() as db:
+            try:
+                await sync_stripe_order(db, order_id)
+            except Exception:
+                logger.exception("Could not settle Stripe payments of order %s", order_id)
+    return len(order_ids)
 
 
 async def handle_stripe_event(db: AsyncSession, payload: bytes, signature: str | None) -> None:

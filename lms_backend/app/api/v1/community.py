@@ -276,7 +276,18 @@ async def report_review(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    await _published_review(db, review_id)
+    review = await _published_review(db, review_id)
+    if review.user_id == current_user.id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You can't report your own review")
+    already = await db.scalar(
+        select(ReviewReport.id).where(
+            ReviewReport.review_id == review_id,
+            ReviewReport.reported_by == current_user.id,
+            ReviewReport.status == "OPEN",
+        )
+    )
+    if already is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="You've already reported this review")
     report = ReviewReport(review_id=review_id, reported_by=current_user.id, reason=payload.reason)
     db.add(report)
     await db.commit()

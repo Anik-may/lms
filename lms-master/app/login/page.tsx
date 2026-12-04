@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Award, BookOpen, Eye, EyeOff, Loader2, MessagesSquare } from "lucide-react";
@@ -130,6 +131,11 @@ export default function Login() {
                 </button>
               </span>
             </Field>
+            {!register && (
+              <p className="-mt-2 text-right text-sm">
+                <Link href={`/forgot-password${f.email ? `?email=${encodeURIComponent(f.email)}` : ""}`} className="font-medium text-brand-600 hover:underline">Forgot password?</Link>
+              </p>
+            )}
 
             {err && <Alert tone="error">{err}</Alert>}
 

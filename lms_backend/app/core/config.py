@@ -66,6 +66,9 @@ class Settings(BaseSettings):
     # payments when the shopper never makes it back to the site.
     stripe_secret_key: str | None = None
     stripe_webhook_secret: str | None = None
+    # How often (seconds) to ask Stripe about unfinished payments, so a shopper who paid and
+    # closed the tab is still enrolled when no webhook arrives. 0 turns it off.
+    stripe_reconcile_seconds: int = 60
 
 
 @lru_cache

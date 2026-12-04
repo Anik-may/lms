@@ -2,15 +2,56 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
-import { BookOpen, CheckCircle2, ChevronDown, Clock, FileText, Globe, Heart, HelpCircle, Link2, ListChecks, Lock, PlayCircle, Star, Users, Video } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronDown, Clock, FileText, Flag, Globe, Heart, HelpCircle, Link2, ListChecks, Lock, PlayCircle, Star, Users, Video } from "lucide-react";
 import Markdown from "@/components/Markdown";
 import { Course, Learning, getToken, mediaUrl, send } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
-import { Avatar, Badge, btn, button, Card, date, EmptyState, Flash, label, money, Msg, Skeleton, Stars, State } from "@/components/ui";
+import { Avatar, Badge, btn, button, Card, date, EmptyState, Flash, inputBase, label, money, Msg, Skeleton, Stars, State } from "@/components/ui";
 
 type Lesson = { id: string; title: string; content_type: string; is_preview: boolean; estimated_duration_seconds: number | null };
 type Section = { id: string; title: string; contents: Lesson[] };
 type PublicReview = { id: string; reviewer_name: string; rating: number; body: string | null; created_at: string; instructor_reply: string | null; instructor_reply_at: string | null };
+
+/** "Report" under a review: a short reason, sent to the admins' review reports. */
+function ReportReview({ reviewId }: { reviewId: string }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<Msg>(null);
+  if (msg?.ok) return <p className="mt-2 text-xs text-slate-500">{msg.text}</p>;
+  if (!open)
+    return (
+      <button type="button" className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-red-700" onClick={() => setOpen(true)}>
+        <Flag className="size-3" aria-hidden /> Report
+      </button>
+    );
+  return (
+    <form
+      className="mt-3 space-y-2"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setMsg(null);
+        try {
+          await send("POST", `/reviews/${reviewId}/report`, { reason: reason.trim() });
+          setMsg({ ok: true, text: "Thanks. Our team will take a look at this review." });
+        } catch (er) {
+          setMsg({ ok: false, text: (er as Error).message });
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <label className="block text-xs font-medium text-slate-700" htmlFor={`report-${reviewId}`}>What&apos;s wrong with this review?</label>
+      <textarea id={`report-${reviewId}`} className={`${inputBase} w-full px-3 py-2 text-sm`} rows={2} required minLength={3} maxLength={2000} placeholder="e.g. spam, offensive, not about this course" value={reason} onChange={(e) => setReason(e.target.value)} />
+      <div className="flex flex-wrap items-center gap-2">
+        <button className={button("danger", "sm")} disabled={busy || reason.trim().length < 3}>Send report</button>
+        <button type="button" className={button("secondary", "sm")} onClick={() => { setOpen(false); setMsg(null); }}>Cancel</button>
+        <Flash msg={msg} />
+      </div>
+    </form>
+  );
+}
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = { VIDEO: Video, ARTICLE: FileText, RESOURCE: Link2, QUIZ: HelpCircle, ASSIGNMENT: ListChecks };
 
@@ -179,6 +220,7 @@ export default function CoursePage() {
                             <p className="whitespace-pre-wrap text-slate-700">{r.instructor_reply}</p>
                           </div>
                         )}
+                        {signedIn && <ReportReview reviewId={r.id} />}
                       </div>
                     </li>
                   ))}

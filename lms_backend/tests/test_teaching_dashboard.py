@@ -367,6 +367,18 @@ async def test_stripe_checkout(c, monkeypatch):
     monkeypatch.setattr(sg, "create_session", create_session)
     monkeypatch.setattr(sg, "get_session", get_session)
     monkeypatch.setattr(sg, "parse_event", lambda payload, sig: ("checkout.session.completed", payload.decode()))
+    refunds = []
+
+    async def refund(pi, idempotency_key):
+        refunds.append((pi, idempotency_key))
+        return f"re_{len(refunds)}"
+
+    async def expire_session(sid):
+        sessions[sid].status = "expired"
+        return sessions[sid]
+
+    monkeypatch.setattr(sg, "refund", refund)
+    monkeypatch.setattr(sg, "expire_session", expire_session)
 
     # with Stripe on, the simulated card form can't be used to skip paying
     r = await c.post(f"{T}/orders/{oid}/pay/card", headers=buyer["h"],
@@ -393,11 +405,19 @@ async def test_stripe_checkout(c, monkeypatch):
     order = (await confirm()).json()
     assert sorted(p["status"] for p in order["payments"]) == ["CANCELLED", "PENDING"]
 
-    # a "paid" session for the wrong amount does not unlock the course
+    # a "paid" session for the wrong amount does not unlock the course, and is given back
     second.status, second.payment_status, second.amount_total = "complete", "paid", 100
-    assert (await confirm()).json()["status"] == "PENDING"
+    second.payment_intent_id = f"pi_wrong_{RUN}"
+    order = (await confirm()).json()
+    assert order["status"] == "PENDING"
+    assert sorted(p["status"] for p in order["payments"]) == ["CANCELLED", "REFUNDED"]
+    assert refunds == [(f"pi_wrong_{RUN}", f"refund-{second.id}")]
+    assert (await confirm()).status_code == 200 and len(refunds) == 1  # not refunded twice
 
     # Stripe's webhook reports the real payment
+    assert (await start()).status_code == 200
+    second = created[2][0]
+    second.status, second.payment_status = "complete", "paid"
     second.amount_total, second.payment_intent_id = 2550, f"pi_{RUN}"
     second.card_brand, second.card_last4 = "visa", "4242"
     assert (await hook("cs_unknown")).status_code == 200  # someone else's session: ignored
@@ -414,3 +434,118 @@ async def test_stripe_checkout(c, monkeypatch):
     assert (await start()).status_code == 409
     sold = [n for n in (await c.get(f"{T}/notifications", headers=teacher["h"])).json()["items"] if n["type"] == "COURSE_SOLD"]
     assert len(sold) == 1
+
+
+async def test_stripe_never_charges_twice_for_one_course(c, monkeypatch):
+    """Two unpaid orders for the same course, or a course the student was given meanwhile:
+    the student is never charged for something they already own."""
+    from app.core.config import settings
+    from app.services import commerce_service
+    from app.services import stripe_gateway as sg
+
+    T = "/api/v1"
+    monkeypatch.setattr(settings, "stripe_secret_key", "sk_test_x")
+    monkeypatch.setattr(settings, "allow_mock_payments", True)
+    sessions, refunds = {}, []
+
+    async def create_session(**kw):
+        s = sg.StripeSession(id=f"cs_test_{uuid.uuid4().hex}", url=f"https://checkout.stripe.test/{len(sessions)}",
+                             status="open", payment_status="unpaid", order_id=kw["order_id"], currency="usd",
+                             amount_total=sum(sg.to_minor_units(i.amount, "USD") for i in kw["items"]))
+        sessions[s.id] = s
+        return s
+
+    async def get_session(sid):
+        return sessions[sid]
+
+    async def expire_session(sid):
+        if sessions[sid].status != "open":
+            raise sg.StripeError("not open")
+        sessions[sid].status = "expired"
+        return sessions[sid]
+
+    async def refund(pi, idempotency_key):
+        refunds.append(pi)
+        return "re_x"
+
+    for name, fn in [("create_session", create_session), ("get_session", get_session),
+                     ("expire_session", expire_session), ("refund", refund)]:
+        monkeypatch.setattr(sg, name, fn)
+
+    def pay(sid, pi):
+        s = sessions[sid]
+        s.status, s.payment_status, s.payment_intent_id = "complete", "paid", pi
+
+    def sid_of(url):
+        return next(k for k, v in sessions.items() if v.url == url)
+
+    teacher = await _user(c, "twice-teacher", teacher=True)
+    buyer = await _user(c, "twice-buyer")
+    cid = (await c.post(f"{T}/courses", headers=teacher["h"], json={
+        "title": "Once", "language_code": "en", "slug": f"once-{RUN}"})).json()["id"]
+    await c.put(f"{T}/courses/{cid}/price", headers=teacher["h"], json={"amount": "10"})
+    await c.patch(f"{T}/courses/{cid}/status", headers=teacher["h"], json={"status": "PUBLISHED"})
+
+    # the fake "test payment" is never offered next to real Stripe
+    assert (await c.get(f"{T}/payments/config")).json()["providers"] == ["stripe"]
+
+    async def order():
+        await c.post(f"{T}/cart/items", headers=buyer["h"], json={"course_id": cid})
+        return (await c.post(f"{T}/checkout", headers=buyer["h"], json={"idempotency_key": uuid.uuid4().hex})).json()
+
+    a = await order()
+    url_a = (await c.post(f"{T}/orders/{a['id']}/pay/stripe", headers=buyer["h"])).json()["url"]
+    r = await c.post(f"{T}/orders/{a['id']}/pay", headers=buyer["h"], json={"provider": "mock", "provider_payment_id": f"m-{RUN}"})
+    assert r.status_code == 403  # mock refused while Stripe is on
+
+    # a second order for the same course retires the first, and closes its Stripe page
+    b = await order()
+    assert b["id"] != a["id"] and sessions[sid_of(url_a)].status == "expired"
+    assert (await c.get(f"{T}/orders/{a['id']}", headers=buyer["h"])).json()["status"] == "CANCELLED"
+    assert (await c.post(f"{T}/orders/{a['id']}/pay/stripe", headers=buyer["h"])).status_code == 409
+
+    # pay B; a third order can't be made, a stale one can't be paid
+    url_b = (await c.post(f"{T}/orders/{b['id']}/pay/stripe", headers=buyer["h"])).json()["url"]
+    pay(sid_of(url_b), f"pi_b_{RUN}")
+    assert (await c.post(f"{T}/orders/{b['id']}/pay/stripe/confirm", headers=buyer["h"])).json()["status"] == "PAID"
+    assert (await c.post(f"{T}/cart/items", headers=buyer["h"], json={"course_id": cid})).status_code == 409
+
+    # an order paid in a tab that never came back is picked up when the next checkout starts
+    buyer2 = await _user(c, "twice-buyer2")
+    await c.post(f"{T}/cart/items", headers=buyer2["h"], json={"course_id": cid})
+    o1 = (await c.post(f"{T}/checkout", headers=buyer2["h"], json={"idempotency_key": uuid.uuid4().hex})).json()
+    u1 = (await c.post(f"{T}/orders/{o1['id']}/pay/stripe", headers=buyer2["h"])).json()["url"]
+    pay(sid_of(u1), f"pi_c_{RUN}")
+    await c.post(f"{T}/cart/items", headers=buyer2["h"], json={"course_id": cid})
+    r = await c.post(f"{T}/checkout", headers=buyer2["h"], json={"idempotency_key": uuid.uuid4().hex})
+    assert r.status_code == 409 and "already own" in r.json()["detail"]
+    assert (await c.get(f"{T}/orders/{o1['id']}", headers=buyer2["h"])).json()["status"] == "PAID"
+    assert (await c.get(f"{T}/cart", headers=buyer2["h"])).json()["items"] == []
+    assert refunds == []
+
+    # paid while a teacher enrolled them by hand: the payment is refunded, the order cancelled
+    buyer3 = await _user(c, "twice-buyer3")
+    await c.post(f"{T}/cart/items", headers=buyer3["h"], json={"course_id": cid})
+    o3 = (await c.post(f"{T}/checkout", headers=buyer3["h"], json={"idempotency_key": uuid.uuid4().hex})).json()
+    u3 = (await c.post(f"{T}/orders/{o3['id']}/pay/stripe", headers=buyer3["h"])).json()["url"]
+    r = await c.post(f"{T}/courses/{cid}/students", headers=teacher["h"], json={"email": buyer3["email"]})
+    assert r.status_code == 201, r.text
+    pay(sid_of(u3), f"pi_d_{RUN}")
+    o = (await c.post(f"{T}/orders/{o3['id']}/pay/stripe/confirm", headers=buyer3["h"])).json()
+    assert o["status"] == "CANCELLED" and [p["status"] for p in o["payments"]] == ["REFUNDED"]
+    assert refunds == [f"pi_d_{RUN}"]
+
+    # a closed tab with nobody coming back: the timer settles it
+    buyer4 = await _user(c, "twice-buyer4")
+    await c.post(f"{T}/cart/items", headers=buyer4["h"], json={"course_id": cid})
+    o4 = (await c.post(f"{T}/checkout", headers=buyer4["h"], json={"idempotency_key": uuid.uuid4().hex})).json()
+    u4 = (await c.post(f"{T}/orders/{o4['id']}/pay/stripe", headers=buyer4["h"])).json()["url"]
+    pay(sid_of(u4), f"pi_e_{RUN}")
+    monkeypatch.setattr(sg, "get_session", lambda sid: get_session(sid) if sid in sessions else _missing())
+
+    async def _missing():
+        raise sg.NotFound("gone")
+
+    assert await commerce_service.reconcile_stripe_payments() >= 1
+    assert (await c.get(f"{T}/orders/{o4['id']}", headers=buyer4["h"])).json()["status"] == "PAID"
+    assert (await c.get(f"{T}/courses/{cid}/progress/contents", headers=buyer4["h"])).status_code == 200
