@@ -1,4 +1,5 @@
 "use client";
+import { BigScribble, Shape } from "@/components/Decor";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -109,31 +110,39 @@ export default function CoursePage() {
 
   return (
     <main>
-      <section className="bg-slate-900 text-white">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_340px]">
+      <section className="on-dark container-site pt-2">
+        <div className="relative overflow-hidden rounded-xl bg-surface-dark text-white">
+        <BigScribble className="-right-20 bottom-0 hidden w-[36rem] opacity-70 lg:block" />
+        <div className="relative mx-auto grid max-w-6xl gap-8 px-6 py-12 sm:px-[3.13rem] sm:py-14 lg:grid-cols-[1fr_340px]">
           <div className="min-w-0">
-            <Link href="/courses" className="text-sm text-slate-300 hover:text-white">Courses</Link>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">{c.title}</h1>
-            {c.subtitle && <p className="mt-3 text-lg text-slate-300">{c.subtitle}</p>}
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-300">
-              {c.rating_count > 0 && <span className="inline-flex items-center gap-1.5"><span className="font-semibold text-sun">{c.rating_average.toFixed(1)}</span><Stars n={c.rating_average} /> ({c.rating_count} review{c.rating_count === 1 ? "" : "s"})</span>}
+            <Link href="/courses" className="inline-flex items-center gap-1.5 rounded-pill border border-white/30 px-3.5 py-1.5 text-sm font-medium text-white/80 transition-colors hover:border-accent-soft hover:text-white">← Courses</Link>
+            <h1 className="mt-5 text-price font-medium text-white">{c.title}</h1>
+            {c.subtitle && <p className="mt-4 text-lg text-white/75">{c.subtitle}</p>}
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/75">
+              {c.rating_count > 0 && <span className="inline-flex items-center gap-1.5"><span className="font-semibold text-accent-soft">{c.rating_average.toFixed(1)}</span><Stars n={c.rating_average} onDark /> ({c.rating_count} review{c.rating_count === 1 ? "" : "s"})</span>}
               <span className="inline-flex items-center gap-1.5"><Users className="size-4" /> {c.enrollment_count.toLocaleString()} student{c.enrollment_count === 1 ? "" : "s"}</span>
               <span>{label(c.level)}</span>
               {c.language_code && <span className="inline-flex items-center gap-1.5"><Globe className="size-4" /> {c.language_code.toUpperCase()}</span>}
             </div>
-            {c.instructor_name && <p className="mt-3 text-sm text-slate-300">Created by <span className="font-semibold text-white">{c.instructor_name}</span></p>}
+            {c.instructor_name && (
+              <div className="mt-6 flex items-center gap-3">
+                <Avatar name={c.instructor_name} size="lg" className="ring-2 ring-white/20" />
+                <p className="text-sm text-white/75">Created by<span className="block text-base font-semibold text-white">{c.instructor_name}</span></p>
+              </div>
+            )}
           </div>
+        </div>
         </div>
       </section>
 
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_340px]">
-        <aside className="order-first lg:order-last lg:-mt-48">
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card lg:sticky lg:top-20">
-            {c.thumbnail_url ? <img src={mediaUrl(c.thumbnail_url)} alt="" className="aspect-video w-full object-cover" /> : <div className="grid aspect-video place-items-center bg-slate-100 text-slate-400"><BookOpen className="size-10" /></div>}
-            <div className="space-y-4 p-5">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_340px] lg:px-[4.5rem]">
+        <aside className="order-first lg:order-last lg:-mt-60">
+          <div className="notch-x overflow-hidden rounded-xl bg-surface p-2 lg:sticky lg:top-24">
+            {c.thumbnail_url ? <img src={mediaUrl(c.thumbnail_url)} alt="" className="aspect-video w-full rounded-[1.1rem] object-cover" /> : <div className="grid aspect-video place-items-center rounded-[1.1rem] bg-white text-surface-dark"><Shape name="star" className="size-14" /></div>}
+            <div className="space-y-4 px-4 pb-5 pt-6">
               {!enrollment && priceKnown && (
                 <p className="flex items-baseline gap-2">
-                  <span className="text-3xl font-semibold text-slate-900">{paid ? money(c.price!, c.currency_code ?? "USD") : "Free"}</span>
+                  <span className="text-price font-medium text-heading">{paid ? money(c.price!, c.currency_code ?? "USD") : "Free"}</span>
                   {paid && c.list_price != null && c.list_price > c.price! && <span className="text-slate-400 line-through">{money(c.list_price, c.currency_code ?? "USD")}</span>}
                 </p>
               )}
@@ -144,7 +153,7 @@ export default function CoursePage() {
                 </button>
               )}
               <Flash msg={msg} />
-              <ul className="space-y-2 border-t border-slate-100 pt-4 text-sm text-slate-600">
+              <ul className="space-y-[21px] border-t border-dashed border-slate-300 pt-6 text-sm font-medium text-ink">
                 <li className="flex items-center gap-2"><PlayCircle className="size-4 text-slate-400" /> {lessons.length} lesson{lessons.length === 1 ? "" : "s"}</li>
                 {totalMin > 0 && <li className="flex items-center gap-2"><Clock className="size-4 text-slate-400" /> {totalMin} min of content</li>}
                 <li className="flex items-center gap-2"><CheckCircle2 className="size-4 text-slate-400" /> Certificate when you finish</li>
@@ -156,33 +165,33 @@ export default function CoursePage() {
         <div className="min-w-0 space-y-8">
           {c.description && (
             <section>
-              <h2 className="mb-3 text-xl font-semibold text-slate-900">About this course</h2>
+              <h2 className="mb-4 text-card font-semibold">About this course</h2>
               <Markdown source={c.description} />
             </section>
           )}
 
           <section>
-            <h2 className="mb-1 text-xl font-semibold text-slate-900">Course content</h2>
+            <h2 className="mb-2 text-card font-semibold">Course content</h2>
             <p className="mb-3 text-sm text-slate-500">{curriculum.data?.length ?? 0} section{curriculum.data?.length === 1 ? "" : "s"} · {lessons.length} lesson{lessons.length === 1 ? "" : "s"}{totalMin ? ` · ${totalMin} min` : ""}</p>
             <State loading={curriculum.loading} error={curriculum.error} empty={lessons.length === 0} emptyIcon={BookOpen} emptyTitle="Lessons coming soon">
-              <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200">
+              <div className="space-y-2">
                 {curriculum.data?.map((s, i) => (
-                  <div key={s.id}>
-                    <button className="flex w-full items-center gap-3 bg-slate-50 px-4 py-3 text-left" onClick={() => toggle(s.id, i)} aria-expanded={isOpen(s.id, i)}>
+                  <div key={s.id} className="overflow-hidden rounded-[1.25rem] bg-surface">
+                    <button className="flex w-full items-center gap-3 px-5 py-4 text-left" onClick={() => toggle(s.id, i)} aria-expanded={isOpen(s.id, i)}>
                       <ChevronDown className={`size-4 text-slate-500 transition-transform ${isOpen(s.id, i) ? "" : "-rotate-90"}`} />
                       <span className="flex-1 font-semibold text-slate-900">{s.title}</span>
                       <span className="text-xs text-slate-500">{s.contents.length} lesson{s.contents.length === 1 ? "" : "s"}</span>
                     </button>
                     {isOpen(s.id, i) && (
-                      <ul className="divide-y divide-slate-100 bg-white">
+                      <ul className="mx-2 mb-2 divide-y divide-surface rounded-[1rem] bg-white">
                         {s.contents.map((l) => {
                           const Icon = ICONS[l.content_type] ?? FileText;
                           const canPreview = l.is_preview && !enrollment;
                           return (
-                            <li key={l.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                            <li key={l.id} className="flex items-center gap-3 px-4 py-3 text-sm">
                               <Icon className="size-4 shrink-0 text-slate-400" />
                               {canPreview ? (
-                                <Link href={`/learn/${id}?lesson=${l.id}`} className="flex-1 font-medium text-brand-700 hover:underline">{l.title}</Link>
+                                <Link href={`/learn/${id}?lesson=${l.id}`} className="flex-1 font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:decoration-primary">{l.title}</Link>
                               ) : (
                                 <span className="flex-1 text-slate-700">{l.title}</span>
                               )}
@@ -200,8 +209,8 @@ export default function CoursePage() {
           </section>
 
           <section>
-            <h2 className="mb-3 flex items-center gap-2 text-xl font-semibold text-slate-900">
-              <Star className="size-5 fill-sun text-sun" />
+            <h2 className="mb-4 flex items-center gap-3 text-card font-semibold">
+              <Shape name="star" className="size-6 text-surface-dark" />
               {c.rating_count ? `${c.rating_average.toFixed(1)} course rating · ${c.rating_count} review${c.rating_count === 1 ? "" : "s"}` : "Reviews"}
             </h2>
             <State loading={reviews.loading} error={reviews.error} empty={reviews.data?.length === 0} emptyIcon={Star} emptyTitle="No reviews yet" emptyText="Students can review the course once they're enrolled.">
@@ -215,7 +224,7 @@ export default function CoursePage() {
                         <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-400"><Stars n={r.rating} /> {date(r.created_at)}</div>
                         {r.body && <p className="mt-2 text-sm text-slate-700">{r.body}</p>}
                         {r.instructor_reply && (
-                          <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm ring-1 ring-slate-200">
+                          <div className="mt-3 rounded-[1.25rem] bg-surface p-4 text-sm">
                             <p className="mb-1 text-xs font-semibold text-slate-900">Response from {c.instructor_name ?? "the instructor"} <span className="font-normal text-slate-400">· {date(r.instructor_reply_at)}</span></p>
                             <p className="whitespace-pre-wrap text-slate-700">{r.instructor_reply}</p>
                           </div>

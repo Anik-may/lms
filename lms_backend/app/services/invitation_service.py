@@ -67,7 +67,7 @@ async def _send(db: AsyncSession, inv: UserInvitation, raw_token: str, inviter: 
     greeting = f"Hi {inv.display_name}," if inv.display_name else "Hi,"
     text = (
         f"{greeting}\n\n"
-        f"{inviter.display_name} has invited you to join Institute as {role}.\n\n"
+        f"{inviter.display_name} has invited you to join Premier University as {role}.\n\n"
         f"Accept the invitation here (the link works for {days} days):\n{link}\n\n"
         f"After accepting, sign in with this email address ({inv.email}).\n"
         f"Your first password is not in this email: ask {inviter.display_name} for it. "
@@ -75,15 +75,15 @@ async def _send(db: AsyncSession, inv: UserInvitation, raw_token: str, inviter: 
     )
     e = html.escape
     body = f"""<div style="font-family:system-ui,sans-serif;max-width:520px;margin:auto;color:#0f172a">
-  <p style="font-size:18px;font-weight:600;color:#1a73ab">Institute</p>
+  <p style="font-size:18px;font-weight:600;color:#2d2d2d">Premier University</p>
   <p>{e(greeting)}</p>
-  <p><strong>{e(inviter.display_name)}</strong> has invited you to join Institute as <strong>{e(role)}</strong>.</p>
+  <p><strong>{e(inviter.display_name)}</strong> has invited you to join Premier University as <strong>{e(role)}</strong>.</p>
   <p style="margin:28px 0"><a href="{e(link)}" style="background:#1a73ab;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:600">Accept invitation</a></p>
   <p>After accepting, sign in with <strong>{e(inv.email)}</strong>. Your first password isn't in this email: ask {e(inviter.display_name)} for it. You can change it any time from <em>Password &amp; security</em> in your account.</p>
   <p style="color:#64748b;font-size:13px">This link works for {days} days. If you weren't expecting this, you can ignore it.</p>
 </div>"""
     return await asyncio.to_thread(
-        send_email, inv.email, f"You're invited to join Institute as {role}", text, body
+        send_email, inv.email, f"You're invited to join Premier University as {role}", text, body
     )
 
 

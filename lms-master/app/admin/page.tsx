@@ -18,7 +18,7 @@ function Bars({ rows, href }: { rows: [string, number][]; href?: (k: string) => 
               {href ? <Link href={href(k)} className="hover:text-brand-700 hover:underline">{name}</Link> : name}
               <span className="text-sm font-semibold tabular-nums text-slate-900">{n}</span>
             </div>
-            <div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-brand-500" style={{ width: `${(n / max) * 100}%` }} /></div>
+            <div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-primary" style={{ width: `${(n / max) * 100}%` }} /></div>
           </li>
         );
       })}

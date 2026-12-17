@@ -1,4 +1,5 @@
 "use client";
+import { BigScribble, Shape } from "@/components/Decor";
 import Link from "next/link";
 import { ArrowRight, Award, BookOpen, CheckCircle2, Circle, GraduationCap, Heart, PlayCircle, UserRoundPen } from "lucide-react";
 import { Account, Certificate, Course, Learning } from "@/lib/api";
@@ -34,13 +35,13 @@ export default function ProfileOverview() {
       />
 
       {/* Identity */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
-        <div className="relative h-24 bg-gradient-to-r from-brand-700 via-brand-600 to-brand-500" aria-hidden>
-          <div className="bg-dots absolute inset-0 opacity-20" />
+      <section className="overflow-hidden rounded-xl bg-surface">
+        <div className="relative h-24 overflow-hidden bg-surface-dark" aria-hidden>
+          <BigScribble className="-right-10 -top-16 w-[30rem]" />
         </div>
         <div className="flex flex-col gap-4 px-5 pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
-            <Avatar name={name} size="2xl" className="relative -mt-8 ring-4 ring-white" />
+            <Avatar name={name} size="2xl" className="relative -mt-8 ring-4 ring-surface" />
             <div className="min-w-0 pb-0.5">
               <h2 className="truncate text-lg font-semibold text-slate-900">{name}</h2>
               <p className="truncate text-sm text-slate-500">{a?.headline || me.email}</p>
@@ -76,8 +77,8 @@ export default function ProfileOverview() {
             <ul className="divide-y divide-slate-100">
               {(active.length ? active : rows).slice(0, 4).map((r) => (
                 <li key={r.course.id} className="flex items-center gap-4 px-5 py-4">
-                  <div className="grid size-12 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 text-white" aria-hidden>
-                    <BookOpen className="size-5" />
+                  <div className="grid size-12 shrink-0 place-items-center rounded-full bg-surface text-surface-dark" aria-hidden>
+                    <Shape name="star" className="size-5" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium text-slate-900">{r.course.title}</p>

@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     smtp_username: str | None = None
     smtp_password: str | None = None
     smtp_security: Literal["none", "starttls", "ssl"] = "starttls"
-    email_from: str = "Institute <no-reply@institute.local>"
+    email_from: str = "Premier University <no-reply@premier-university.local>"
 
     invitation_expire_days: int = 7
 

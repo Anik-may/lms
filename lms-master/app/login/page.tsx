@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Award, BookOpen, Eye, EyeOff, Loader2, MessagesSquare } from "lucide-react";
 import Brand from "@/components/Brand";
+import { BigScribble, ShapeRow } from "@/components/Decor";
 import { api, get, setTokens } from "@/lib/api";
 import { homeFor, Me, useMe } from "@/lib/auth";
 import { Alert, button, Field, input, inputBase, Tabs } from "@/components/ui";
@@ -69,32 +70,32 @@ export default function Login() {
   };
 
   return (
-    <main className="grid min-h-dvh lg:grid-cols-2">
+    <main className="grid min-h-dvh gap-2 bg-white p-2 lg:grid-cols-[56.1fr_43.9fr]">
       {/* Brand panel */}
-      <section className="relative hidden overflow-hidden bg-brand-950 p-12 text-white lg:flex lg:flex-col">
-        <div className="absolute -left-24 -top-24 size-96 rounded-full bg-brand-600/40 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-32 right-0 size-96 rounded-full bg-ember/15 blur-3xl" aria-hidden />
+      <section className="on-dark relative hidden overflow-hidden rounded-xl bg-surface-dark p-[3.13rem] text-white lg:flex lg:flex-col">
+        <BigScribble className="-right-24 top-24 w-[40rem]" />
         <div className="relative"><Brand tone="light" /></div>
-        <div className="relative mt-auto max-w-md">
-          <h2 className="text-4xl font-bold leading-tight tracking-tight text-white">Learning today.<br />Leading tomorrow.</h2>
-          <ul className="mt-8 space-y-4">
+        <div className="relative mt-auto max-w-lg">
+          <ShapeRow active={0} onDark className="mb-8" />
+          <h2 className="text-display font-medium text-white">Learning Today. <span className="text-accent-soft">Leading</span> Tomorrow.</h2>
+          <ul className="mt-10 space-y-4">
             {perks.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 text-brand-100">
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/10"><Icon className="size-[18px] text-white" aria-hidden /></span>
+              <li key={text} className="flex items-center gap-3 text-white/85">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent"><Icon className="size-[18px]" aria-hidden /></span>
                 {text}
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative mt-12 text-xs text-brand-200">© {new Date().getFullYear()} Institute</p>
+        <p className="relative mt-12 text-xs font-medium text-white/70">© {new Date().getFullYear()} Premier University</p>
       </section>
 
       {/* Form */}
-      <section className="flex items-center justify-center bg-white px-4 py-12 sm:px-8">
-        <div className="w-full max-w-sm">
+      <section className="flex items-center justify-center bg-white px-4 py-12 sm:px-10">
+        <div className="w-full max-w-[420px]">
           <div className="mb-10 lg:hidden"><Brand /></div>
-          <h1 className="text-2xl font-semibold tracking-tight">{register ? "Create your account" : "Welcome back"}</h1>
-          <p className="mt-1.5 text-sm text-slate-500">{register ? "Start learning in less than a minute." : "Sign in to continue to Institute."}</p>
+          <h1 className="text-price font-medium">{register ? "Create your account" : "Welcome back"}</h1>
+          <p className="mt-3 text-base text-slate-500">{register ? "Start learning in less than a minute." : "Sign in to continue to Premier University."}</p>
 
           <div className="mt-6">
             <Tabs<Mode> value={mode} options={["login", "register"]} labels={{ login: "Sign in", register: "Create account" }} onChange={switchTo} />
@@ -112,7 +113,7 @@ export default function Login() {
             <Field label="Password" hint={register ? "At least 8 characters." : undefined}>
               <span className="relative block">
                 <input
-                  className={`${inputBase} w-full py-2 pl-3 pr-11 text-sm`}
+                  className={`${inputBase} w-full py-3 pl-4 pr-12 text-sm`}
                   type={show ? "text" : "password"}
                   autoComplete={register ? "new-password" : "current-password"}
                   required
@@ -123,7 +124,7 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() => setShow(!show)}
-                  className="absolute inset-y-0 right-0 grid w-10 place-items-center rounded-r-lg text-slate-400 hover:text-slate-700"
+                  className="absolute inset-y-1 right-1 grid w-10 place-items-center rounded-full text-slate-500 hover:bg-surface hover:text-heading"
                   aria-label={show ? "Hide password" : "Show password"}
                   aria-pressed={show}
                 >
@@ -133,7 +134,7 @@ export default function Login() {
             </Field>
             {!register && (
               <p className="-mt-2 text-right text-sm">
-                <Link href={`/forgot-password${f.email ? `?email=${encodeURIComponent(f.email)}` : ""}`} className="font-medium text-brand-600 hover:underline">Forgot password?</Link>
+                <Link href={`/forgot-password${f.email ? `?email=${encodeURIComponent(f.email)}` : ""}`} className="font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:decoration-primary">Forgot password?</Link>
               </p>
             )}
 
@@ -146,8 +147,8 @@ export default function Login() {
           </form>
 
           <p className="mt-6 text-center text-sm text-slate-500">
-            {register ? "Already have an account? " : "New to Institute? "}
-            <button type="button" className="font-semibold text-brand-600 hover:underline" onClick={() => switchTo(register ? "login" : "register")}>
+            {register ? "Already have an account? " : "New to Premier University? "}
+            <button type="button" className="font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:decoration-primary" onClick={() => switchTo(register ? "login" : "register")}>
               {register ? "Sign in" : "Create an account"}
             </button>
           </p>

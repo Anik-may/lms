@@ -11,9 +11,9 @@ export function Progress({ value, className = "", hideLabel }: { value: number; 
         aria-valuemax={100}
         aria-valuenow={pct}
         aria-label="Progress"
-        className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"
+        className="h-2 flex-1 overflow-hidden rounded-full bg-surface-grey"
       >
-        <div className={`h-full rounded-full ${pct >= 100 ? "bg-lime-500" : "bg-brand-500"}`} style={{ width: `${pct}%` }} />
+        <div className={`h-full rounded-full ${pct >= 100 ? "bg-surface-dark" : "bg-primary"}`} style={{ width: `${pct}%` }} />
       </div>
       {!hideLabel && <span className="w-10 text-right text-xs font-medium tabular-nums text-slate-600">{pct}%</span>}
     </div>

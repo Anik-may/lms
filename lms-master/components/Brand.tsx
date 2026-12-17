@@ -1,22 +1,21 @@
 import Link from "next/link";
+import { Shape } from "@/components/Decor";
 
-/** Compact wordmark built from the Institute logo's colors. The full logo image has a lot of
- *  whitespace and reads too small in a header, so headers use this instead. */
+/** Wordmark: a charcoal disc with the lime four-point star, then the name. */
 export default function Brand({ href = "/", tone = "dark", sub }: { href?: string; tone?: "dark" | "light"; sub?: string }) {
+  const light = tone === "light";
   return (
-    <Link href={href} className="group inline-flex items-center gap-2.5" aria-label="Institute home">
-      <span className="relative grid size-9 place-items-center overflow-hidden rounded-xl bg-brand-600 shadow-sm">
-        {/* four-colour puzzle mark */}
-        <span className="grid size-5 grid-cols-2 gap-[2px]" aria-hidden>
-          <span className="rounded-tl-[5px] bg-ember" />
-          <span className="rounded-tr-[5px] bg-white" />
-          <span className="rounded-bl-[5px] bg-sun" />
-          <span className="rounded-br-[5px] bg-leaf" />
-        </span>
+    <Link href={href} className="group inline-flex items-center gap-2.5 rounded-full" aria-label="Premier University home">
+      <span
+        className={`grid size-9 shrink-0 place-items-center rounded-full transition-colors duration-300 ${
+          light ? "bg-white text-primary group-hover:bg-accent" : "bg-primary text-accent group-hover:bg-accent group-hover:text-primary"
+        }`}
+      >
+        <Shape name="star" className="size-[18px] transition-transform duration-500 group-hover:rotate-90" />
       </span>
       <span className="leading-none">
-        <span className={`block text-[17px] font-bold tracking-tight ${tone === "dark" ? "text-slate-900" : "text-white"}`}>Institute</span>
-        {sub && <span className={`mt-0.5 block text-[11px] font-medium ${tone === "dark" ? "text-slate-500" : "text-white/70"}`}>{sub}</span>}
+        <span className={`block whitespace-nowrap text-lg font-semibold ${light ? "text-white" : "text-heading"}`}>Premier University</span>
+        {sub && <span className={`mt-1 block text-xs font-medium ${light ? "text-white/70" : "text-slate-500"}`}>{sub}</span>}
       </span>
     </Link>
   );

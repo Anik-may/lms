@@ -494,10 +494,10 @@ function Player() {
       )}
 
       {cprog.data?.completed_at && (
-        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-gradient-to-r from-lime-50 to-brand-50 p-4 ring-1 ring-lime-200">
-          <Award className="size-8 text-lime-600" />
-          <div className="flex-1"><p className="font-semibold text-slate-900">You finished the course!</p><p className="text-sm text-slate-600">Claim your certificate to share it.</p></div>
-          <button className={btn} onClick={async () => {
+        <div className="on-dark mt-4 flex flex-wrap items-center gap-4 rounded-xl bg-surface-dark p-5 text-white">
+          <span className="grid size-12 place-items-center rounded-full bg-accent text-on-accent"><Award className="size-6" /></span>
+          <div className="flex-1"><p className="text-lg font-semibold text-white">You finished the course!</p><p className="text-sm text-white/75">Claim your certificate to share it.</p></div>
+          <button className={button("accent")} onClick={async () => {
             try { await send("POST", `/courses/${id}/certificate`); router.push("/profile/certificates"); }
             catch (e) { const m = (e as Error).message; if (/already/i.test(m)) router.push("/profile/certificates"); else setCert({ ok: false, text: m }); }
           }}><Award className="size-4" /> Get certificate</button>

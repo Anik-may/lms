@@ -10,10 +10,10 @@ import { Alert, Badge, button, date, Skeleton } from "@/components/ui";
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="grid min-h-dvh place-items-center bg-slate-50 bg-dots px-4 py-10">
+    <main className="grid min-h-dvh place-items-center bg-white px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 flex justify-center"><Brand href="/" /></div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-pop">{children}</div>
+        <div className="rounded-xl bg-surface p-8 sm:p-11">{children}</div>
         <p className="mt-6 text-center text-xs text-slate-500">Learning today. Leading tomorrow.</p>
       </div>
     </main>
@@ -91,7 +91,7 @@ export default function AcceptInvite() {
     <Shell>
       <p className="text-sm font-medium text-brand-600">You&apos;re invited</p>
       <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-        Join Institute{d.display_name ? `, ${d.display_name}` : ""}
+        Join Premier University{d.display_name ? `, ${d.display_name}` : ""}
       </h1>
       <p className="mt-2 text-sm text-slate-500">
         <strong className="text-slate-800">{inviter}</strong> invited you to join as <Badge tone="blue">{d.role_name}</Badge>

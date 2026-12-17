@@ -38,7 +38,7 @@ export default function ProfileMenu({ me, compact }: { me: Me; compact?: boolean
   }, [open]);
 
   const role = me.roles.find((r) => r !== "STUDENT") ?? "STUDENT";
-  const item = "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 hover:text-slate-900";
+  const item = "flex w-full items-center gap-2.5 rounded-[1.25rem] px-3 py-2 text-left text-sm font-medium text-ink transition-colors hover:bg-surface";
   const close = () => setOpen(false);
 
   return (
@@ -48,7 +48,7 @@ export default function ProfileMenu({ me, compact }: { me: Me; compact?: boolean
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-controls={id}
-        className="flex items-center gap-2 rounded-full p-0.5 pr-1.5 transition-colors hover:bg-slate-100 aria-expanded:bg-slate-100"
+        className="flex items-center gap-2 rounded-full border border-transparent p-0.5 pr-2 transition-colors hover:border-accent-soft aria-expanded:border-surface-dark"
       >
         <Avatar name={me.display_name} size="sm" />
         {!compact && <ChevronDown className="size-4 text-slate-500" aria-hidden />}
@@ -56,7 +56,7 @@ export default function ProfileMenu({ me, compact }: { me: Me; compact?: boolean
       </button>
 
       {open && (
-        <div id={id} className="pop-in absolute right-0 z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-1.5 shadow-pop">
+        <div id={id} className="pop-in absolute right-0 z-50 mt-2 w-64 rounded-xl bg-white p-2 shadow-float-lg ring-1 ring-surface">
           <div className="flex items-center gap-3 px-2.5 py-2.5">
             <Avatar name={me.display_name} size="md" />
             <div className="min-w-0">
@@ -64,8 +64,8 @@ export default function ProfileMenu({ me, compact }: { me: Me; compact?: boolean
               <p className="truncate text-xs text-slate-500">{me.email}</p>
             </div>
           </div>
-          <p className="mx-2.5 mb-1.5 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">{label(role)}</p>
-          <hr className="my-1 border-slate-100" />
+          <p className="mx-2.5 mb-1.5 inline-block rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-on-accent">{label(role)}</p>
+          <hr className="my-1.5 border-surface" />
           <Link href="/profile" className={item} onClick={close}>
             <UserRound className="size-4 text-slate-400" /> Profile
           </Link>
@@ -82,7 +82,7 @@ export default function ProfileMenu({ me, compact }: { me: Me; compact?: boolean
           <Link href="/courses" className={item} onClick={close}>
             <GraduationCap className="size-4 text-slate-400" /> Browse courses
           </Link>
-          <hr className="my-1 border-slate-100" />
+          <hr className="my-1.5 border-surface" />
           <button
             className={item}
             onClick={() => {

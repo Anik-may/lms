@@ -69,31 +69,29 @@ export default function DashboardShell({
             key={href}
             href={href}
             aria-current={isCurrent(href) ? "page" : undefined}
-            className="group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 aria-[current=page]:bg-brand-50 aria-[current=page]:font-semibold aria-[current=page]:text-brand-700"
+            className="group relative flex items-center gap-3 rounded-pill px-4 py-2.5 text-sm font-medium text-ink transition-colors duration-200 hover:bg-white aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-white"
           >
-            {/* Left bar marks the current page without relying on colour alone. */}
-            <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-brand-600 opacity-0 group-aria-[current=page]:opacity-100" aria-hidden />
-            <Icon className="size-[18px] shrink-0 text-slate-400 group-hover:text-slate-600 group-aria-[current=page]:text-brand-600" />
+            <Icon className="size-[18px] shrink-0 text-slate-500 group-aria-[current=page]:text-accent" />
             {label}
           </Link>
         ))}
         {links && links.length > 0 && (
           <>
-            <p className="px-3 pb-1 pt-6 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Switch to</p>
+            <p className="px-4 pb-2 pt-7 text-xs font-medium text-slate-500">Switch to</p>
             {links.map(({ href, label, icon: Icon }) => (
-              <Link key={href} href={href} className="group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900">
-                <Icon className="size-[18px] shrink-0 text-slate-400 group-hover:text-slate-600" />
+              <Link key={href} href={href} className="group flex items-center gap-3 rounded-pill px-4 py-2.5 text-sm font-medium text-ink transition-colors duration-200 hover:bg-white">
+                <Icon className="size-[18px] shrink-0 text-slate-500" />
                 {label}
               </Link>
             ))}
           </>
         )}
       </nav>
-      <div className="border-t border-slate-200 p-3">
-        <Link href="/" className="mb-2 flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+      <div className="p-3">
+        <Link href="/" className="mb-2 flex items-center gap-2 rounded-pill px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-white">
           <ArrowLeft className="size-4" /> Back to site
         </Link>
-        <div className="flex items-center gap-3 rounded-lg bg-slate-50 p-2.5">
+        <div className="flex items-center gap-3 rounded-[1.25rem] bg-white p-2.5">
           <Avatar name={me.display_name} size="md" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-slate-900">{me.display_name}</p>
@@ -104,7 +102,7 @@ export default function DashboardShell({
               clearTokens();
               router.push("/login");
             }}
-            className="grid size-8 place-items-center rounded-md text-slate-500 hover:bg-white hover:text-slate-900"
+            className="grid size-9 place-items-center rounded-full bg-surface-dark-deep text-white transition-colors hover:bg-accent hover:text-on-accent"
             title="Sign out"
           >
             <LogOut className="size-4" />
@@ -117,16 +115,16 @@ export default function DashboardShell({
 
   return (
     <ShellMeContext.Provider value={me}>
-    <div className="min-h-dvh bg-slate-50">
+    <div className="min-h-dvh bg-white">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-slate-200 bg-white lg:block">{sidebar}</aside>
+      <aside className="fixed inset-y-2 left-2 hidden w-64 overflow-hidden rounded-xl bg-surface lg:block">{sidebar}</aside>
 
       {/* Mobile drawer */}
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={`${workspace} navigation`}>
-          <button className="absolute inset-0 bg-slate-900/40" onClick={() => setDrawer(false)} aria-label="Close navigation" />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-white shadow-pop">
-            <button onClick={() => setDrawer(false)} className="absolute right-3 top-4 grid size-8 place-items-center rounded-md text-slate-500 hover:bg-slate-100" aria-label="Close navigation">
+          <button className="absolute inset-0 bg-black/40" onClick={() => setDrawer(false)} aria-label="Close navigation" />
+          <aside className="absolute inset-y-2 left-2 w-72 max-w-[85vw] rounded-xl bg-surface">
+            <button onClick={() => setDrawer(false)} className="absolute right-3 top-3 z-10 grid size-10 place-items-center rounded-full bg-surface-dark text-white hover:bg-accent hover:text-on-accent" aria-label="Close navigation">
               <X className="size-5" />
             </button>
             {sidebar}
@@ -134,16 +132,16 @@ export default function DashboardShell({
         </div>
       )}
 
-      <div className="lg:pl-64">
+      <div className="lg:pl-[17rem]">
         {/* Mobile top bar */}
-        <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:hidden">
-          <button onClick={() => setDrawer(true)} className="grid size-9 place-items-center rounded-lg text-slate-700 hover:bg-slate-100" aria-label="Open navigation">
+        <div className="sticky top-0 z-30 flex h-16 items-center justify-between bg-white px-4 lg:hidden">
+          <button onClick={() => setDrawer(true)} className="grid size-10 place-items-center rounded-full bg-surface-dark text-white hover:bg-primary" aria-label="Open navigation">
             <Menu className="size-5" />
           </button>
           <Brand href="/" sub={workspace} />
           <ProfileMenu me={me} compact />
         </div>
-        <main className="mx-auto max-w-[100rem] space-y-6 px-4 py-8 sm:px-6 lg:px-8">{children}</main>
+        <main className="mx-auto max-w-[100rem] space-y-6 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</main>
       </div>
     </div>
     </ShellMeContext.Provider>
@@ -153,12 +151,12 @@ export default function DashboardShell({
 /** Full-page notice for signed-in users who can't use a dashboard. */
 export function NoAccess({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <main className="grid min-h-dvh place-items-center bg-slate-50 px-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-card">
+    <main className="grid min-h-dvh place-items-center bg-white px-4">
+      <div className="w-full max-w-md rounded-xl bg-surface p-11 text-center">
         <div className="mx-auto mb-6 w-fit"><Brand /></div>
-        <h1 className="text-lg font-semibold">{title}</h1>
+        <h1 className="text-card font-semibold">{title}</h1>
         <div className="mt-2 text-sm text-slate-500">{children}</div>
-        <Link href="/" className="mt-6 inline-flex text-sm font-semibold text-brand-600 hover:underline">← Back to home</Link>
+        <Link href="/" className="mt-6 inline-flex rounded-pill bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent hover:text-on-accent">← Back to home</Link>
       </div>
     </main>
   );

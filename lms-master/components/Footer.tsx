@@ -14,27 +14,33 @@ export default function Footer() {
   const path = usePathname();
   if (hideSiteChrome(path)) return null;
   return (
-    <footer className="mt-24 border-t border-slate-200 bg-slate-50">
-      <div className="mx-auto grid max-w-[96rem] gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)] lg:px-8">
-        <div>
-          <Brand />
-          <p className="mt-4 max-w-xs text-sm text-slate-500">Learning today. Leading tomorrow. Courses taught by people who do the work.</p>
-        </div>
-        {columns.map(([title, links]) => (
-          <div key={title}>
-            <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-            <ul className="mt-3 space-y-2.5">
-              {links.map(([text, href]) => (
-                <li key={href}>
-                  <Link href={href} className="text-sm text-slate-500 hover:text-slate-900">{text}</Link>
-                </li>
-              ))}
-            </ul>
+    <footer className="on-dark mt-[6.25rem] px-2 sm:px-4">
+      <div className="mx-auto max-w-[85rem] rounded-t-xl bg-surface-dark text-white">
+        <div className="grid gap-10 px-6 py-14 sm:px-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+          <div className="flex items-start gap-5">
+            <Brand tone="light" />
+            <span className="hidden h-9 w-px bg-divider-dark md:block" aria-hidden />
+            <p className="hidden max-w-[14rem] text-sm text-white/70 lg:block">Learning today. Leading tomorrow.</p>
           </div>
-        ))}
-      </div>
-      <div className="border-t border-slate-200">
-        <p className="mx-auto max-w-[96rem] px-4 py-6 text-xs text-slate-500 sm:px-6 lg:px-8">© {new Date().getFullYear()} Institute. All rights reserved.</p>
+          {columns.map(([title, links]) => (
+            <div key={title}>
+              <h3 className="text-sm font-semibold text-white">{title}</h3>
+              <ul className="mt-4 space-y-3">
+                {links.map(([text, href]) => (
+                  <li key={href}>
+                    <Link href={href} className="rounded text-sm text-white/70 transition-colors duration-200 hover:text-white">
+                      {text}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className="mx-6 flex flex-col gap-2 border-t border-divider-dark py-6 text-xs font-medium text-white/70 sm:mx-12 sm:flex-row sm:justify-between">
+          <p>Courses taught by people who do the work.</p>
+          <p>© {new Date().getFullYear()} Premier University. All rights reserved.</p>
+        </div>
       </div>
     </footer>
   );

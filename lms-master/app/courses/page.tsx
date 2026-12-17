@@ -1,4 +1,5 @@
 "use client";
+import { BigScribble, Eyebrow } from "@/components/Decor";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { BookOpen, Heart, Search, SlidersHorizontal, X } from "lucide-react";
@@ -13,8 +14,8 @@ const SORTS: [string, string][] = [["newest", "Newest"], ["rating", "Top rated"]
 
 function Radio({ name, checked, onChange, children }: { name: string; checked: boolean; onChange: () => void; children: React.ReactNode }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-100 has-[:checked]:font-semibold has-[:checked]:text-slate-900">
-      <input type="radio" name={name} checked={checked} onChange={onChange} className="size-4 accent-brand-600" />
+    <label className="flex cursor-pointer items-center gap-2.5 rounded-[1.25rem] px-3.5 py-2 text-sm font-medium text-ink transition-colors duration-200 hover:bg-surface has-[:checked]:bg-primary has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary has-[:focus-visible]:outline-offset-2">
+      <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
       {children}
     </label>
   );
@@ -71,14 +72,14 @@ function Catalog() {
   const filters = (prefix: string) => (
     <div className="space-y-6">
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Category</legend>
+        <legend className="mb-2 px-3.5 text-sm font-medium text-slate-500">Category</legend>
         <Radio name={`${prefix}-category`} checked={!category} onChange={() => setParam("category", "")}>All categories</Radio>
         {cats.data?.map((c) => (
           <Radio key={c.id} name={`${prefix}-category`} checked={category === c.id} onChange={() => setParam("category", c.id)}>{c.name}</Radio>
         ))}
       </fieldset>
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Level</legend>
+        <legend className="mb-2 px-3.5 text-sm font-medium text-slate-500">Level</legend>
         <Radio name={`${prefix}-level`} checked={!level} onChange={() => setParam("level", "")}>Any level</Radio>
         {LEVELS.map((l) => (
           <Radio key={l} name={`${prefix}-level`} checked={level === l} onChange={() => setParam("level", l)}>{l.charAt(0) + l.slice(1).toLowerCase()}</Radio>
@@ -89,13 +90,15 @@ function Catalog() {
 
   return (
     <main>
-      <section className="border-b border-slate-200 bg-gradient-to-b from-brand-50/60 to-white">
-        <div className="mx-auto max-w-[96rem] px-4 py-12 sm:px-6 lg:px-8">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{catName ?? "All courses"}</h1>
-          <p className="mt-2 text-slate-500">Find your next course from teachers who know the subject.</p>
+      <section className="container-site pt-2">
+        <div className="relative overflow-hidden rounded-xl bg-surface px-6 py-12 sm:px-[3.13rem] sm:py-14">
+          <BigScribble className="-right-24 -top-10 hidden w-[34rem] md:block" />
+          <Eyebrow>Courses</Eyebrow>
+          <h1 className="relative mt-4 max-w-[40rem] text-display font-medium">{catName ?? "Discover Your Next Course"}</h1>
+          <p className="relative mt-3 max-w-xl text-lg text-slate-600">Find your next course from teachers who know the subject.</p>
           <form
             role="search"
-            className="mt-6 max-w-2xl"
+            className="relative mt-8 max-w-2xl"
             onSubmit={(e) => {
               e.preventDefault();
               setParam("q", text.trim());
@@ -103,14 +106,14 @@ function Catalog() {
           >
             <label className="relative block">
               <span className="sr-only">Search courses</span>
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-slate-400" aria-hidden />
-              <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search by title or topic" className={`${inputBase} w-full py-3 pl-11 pr-3 text-base`} />
+              <Search className="pointer-events-none absolute left-5 top-1/2 size-5 -translate-y-1/2 text-slate-500" aria-hidden />
+              <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search by title or topic" className={`${inputBase} w-full bg-white py-4 pl-13 pr-4 text-base`} />
             </label>
           </form>
         </div>
       </section>
 
-      <div className="mx-auto grid max-w-[96rem] gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[220px_1fr] lg:px-8">
+      <div className="container-site grid gap-8 py-10 lg:grid-cols-[240px_1fr]">
         <aside className="hidden lg:block">
           <div className="sticky top-24">
             <p className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-900"><SlidersHorizontal className="size-4" /> Filters</p>
@@ -120,7 +123,7 @@ function Catalog() {
 
         <div className="min-w-0">
           {/* Mobile filters */}
-          <details className="mb-4 rounded-xl border border-slate-200 bg-white p-3 lg:hidden">
+          <details className="mb-4 rounded-xl bg-surface p-4 lg:hidden">
             <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-900"><SlidersHorizontal className="size-4" /> Filters</summary>
             <div className="mt-4">{filters("mobile")}</div>
           </details>
@@ -145,8 +148,8 @@ function Catalog() {
           {courses.loading ? (
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {Array.from({ length: 6 }, (_, i) => (
-                <div key={i} className="overflow-hidden rounded-xl border border-slate-200">
-                  <Skeleton className="aspect-[16/9] rounded-none" />
+                <div key={i} className="rounded-xl bg-surface p-2">
+                  <Skeleton className="aspect-[16/10] rounded-[1.1rem] bg-surface-grey" />
                   <div className="space-y-2 p-4"><Skeleton className="h-4 w-3/4" /><Skeleton className="h-3 w-1/2" /></div>
                 </div>
               ))}
@@ -154,7 +157,7 @@ function Catalog() {
           ) : courses.error ? (
             <Flash msg={{ ok: false, text: courses.error }} />
           ) : courses.data?.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50">
+            <div className="rounded-xl bg-surface">
               <EmptyState
                 icon={BookOpen}
                 title={filtered ? "No courses match" : "No courses yet"}

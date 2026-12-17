@@ -1,25 +1,26 @@
 /* eslint-disable @next/next/no-img-element -- thumbnails are short-lived signed URLs from storage */
 import Link from "next/link";
 import { BookOpen, Star, Users } from "lucide-react";
+import { ArrowDot, Shape, SHAPE_ORDER } from "@/components/Decor";
 import { Course, mediaUrl } from "@/lib/api";
-import { Badge, label, money } from "@/components/ui";
+import { Avatar, Badge, label, money } from "@/components/ui";
 
 const COVERS = [
-  "from-brand-600 to-brand-900",
-  "from-orange-500 to-rose-700",
-  "from-lime-600 to-emerald-800",
-  "from-amber-500 to-orange-700",
-  "from-sky-500 to-indigo-700",
+  { bg: "bg-surface-dark", fg: "text-accent-soft" },
+  { bg: "bg-primary", fg: "text-white/80" },
+  { bg: "bg-white", fg: "text-surface-dark" },
+  { bg: "bg-surface-grey", fg: "text-primary" },
 ];
 
 function Cover({ course }: { course: Course }) {
   if (course.thumbnail_url)
-    return <img src={mediaUrl(course.thumbnail_url)} alt="" className="aspect-[16/9] w-full object-cover" loading="lazy" />;
-  const tone = COVERS[[...course.title].reduce((n, c) => n + c.charCodeAt(0), 0) % COVERS.length];
+    return <img src={mediaUrl(course.thumbnail_url)} alt="" className="aspect-[16/10] w-full object-cover" loading="lazy" />;
+  const n = [...course.title].reduce((n, c) => n + c.charCodeAt(0), 0);
+  const tone = COVERS[n % COVERS.length];
   return (
-    <div className={`relative grid aspect-[16/9] w-full place-items-center overflow-hidden bg-gradient-to-br ${tone}`}>
-      <div className="bg-dots absolute inset-0 opacity-40 mix-blend-overlay" aria-hidden />
-      <BookOpen className="relative size-10 text-white/85" strokeWidth={1.5} aria-hidden />
+    <div className={`relative grid aspect-[16/10] w-full place-items-center overflow-hidden ${tone.bg}`} aria-hidden>
+      <Shape name={SHAPE_ORDER[n % SHAPE_ORDER.length]} className={`size-16 ${tone.fg}`} />
+      <BookOpen className={`absolute bottom-4 left-4 size-5 opacity-60 ${tone.fg}`} strokeWidth={1.5} />
     </div>
   );
 }
@@ -29,40 +30,48 @@ export const priceText = (c: Course) => (c.price == null || Number(c.price) === 
 export default function CourseCard({ course, href, footer }: { course: Course; href?: string; footer?: React.ReactNode }) {
   const body = (
     <>
-      <div className="overflow-hidden">
-        <div className="transition-transform duration-300 group-hover:scale-[1.03]">
+      <div className="overflow-hidden rounded-[1.1rem]">
+        <div className="transition-transform duration-500 group-hover:scale-[1.03]">
           <Cover course={course} />
         </div>
       </div>
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col px-3 pb-3 pt-4">
         <div className="mb-2 flex items-center gap-2">
-          <Badge tone="blue">{label(course.level)}</Badge>
+          <Badge tone="blue" className="bg-white">{label(course.level)}</Badge>
         </div>
-        <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-slate-900 group-hover:text-brand-700">{course.title}</h3>
-        {course.instructor_name && <p className="mt-1 truncate text-sm text-slate-500">{course.instructor_name}</p>}
+        <h3 className="line-clamp-2 text-lg font-semibold leading-snug text-heading">{course.title}</h3>
+        {course.instructor_name && (
+          <p className="mt-2 flex items-center gap-2 text-sm text-slate-500">
+            <Avatar name={course.instructor_name} size="sm" className="bg-white" />
+            <span className="truncate">{course.instructor_name}</span>
+          </p>
+        )}
         <div className="mt-3 flex items-center gap-3 text-xs text-slate-500">
           <span className="inline-flex items-center gap-1">
             <Star className="size-3.5 fill-sun text-sun" aria-hidden />
-            <span className="font-semibold text-slate-800">{Number(course.rating_average).toFixed(1)}</span>
+            <span className="font-semibold text-heading">{Number(course.rating_average).toFixed(1)}</span>
             <span>({course.rating_count ?? 0})</span>
           </span>
           <span className="inline-flex items-center gap-1">
             <Users className="size-3.5" aria-hidden /> {course.enrollment_count.toLocaleString()}
           </span>
         </div>
-        <p className="mt-auto pt-3 text-base font-semibold text-slate-900">{priceText(course)}</p>
+        <div className="mt-auto flex items-center justify-between pt-4">
+          <p className="text-xl font-medium text-heading">{priceText(course)}</p>
+          {href && <ArrowDot className="transition-colors group-hover:bg-surface-dark-deep group-hover:text-white" />}
+        </div>
       </div>
     </>
   );
-  const shell = "group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card transition-shadow hover:shadow-pop";
+  const shell = "group flex h-full flex-col rounded-xl bg-surface p-2 transition-colors duration-300";
   return (
     <article className={shell}>
       {href ? (
-        <Link href={href} className="flex flex-1 flex-col focus-visible:outline-offset-[-2px]">{body}</Link>
+        <Link href={href} className="flex flex-1 flex-col rounded-[1.1rem]">{body}</Link>
       ) : (
         <div className="flex flex-1 flex-col">{body}</div>
       )}
-      {footer && <div className="flex gap-2 border-t border-slate-100 p-3">{footer}</div>}
+      {footer && <div className="mt-1 flex gap-2 border-t border-surface-grey px-1 pb-1 pt-3">{footer}</div>}
     </article>
   );
 }
