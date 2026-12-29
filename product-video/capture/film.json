@@ -1,0 +1,15 @@
+{
+ "courses": {
+  "sql-for-everyday-analysis": "b10f8225-55f2-42e8-9245-483278226de5",
+  "personal-finance-and-budgeting": "679eaba5-95a2-4f4a-b530-5172a612014c",
+  "digital-marketing-fundamentals": "74a056b7-82e4-4474-ac0f-8f3172310c59",
+  "public-speaking-with-confidence": "5eeb810c-0476-4015-9cdf-2ca247c6245e",
+  "digital-photography-auto-to-manual": "e1bcecd7-2629-4f3b-a4a7-a4838be334df",
+  "ux-design-essentials": "9e767d6b-1a11-4044-83bc-f8c007f94923",
+  "web-development-foundations": "d0fc5f4a-9b7b-4891-b4e9-eaa0675b5446",
+  "python-for-data-analysis": "2286e608-32a7-4dad-a9e2-37544c2d34b3"
+ },
+ "quiz": "1eccaa50-aab7-43da-97c9-55d6cbe77eac",
+ "assignment": "c8dc9cf3-75a6-497c-9053-b8abf4e3a6be",
+ "pw": "Film-pass-123!"
+}
