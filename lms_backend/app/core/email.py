@@ -53,7 +53,7 @@ def send_password_reset_email(to_email: str, raw_token: str) -> None:
     logger.info("Password reset link for %s: %s", to_email, reset_link)
     send_email(
         to_email,
-        "Reset your Premier University password",
+        "Reset your Learn password",
         f"Someone asked to reset the password for {to_email}.\n\n"
         f"Choose a new password here (the link expires in "
         f"{settings.password_reset_token_expire_minutes} minutes):\n{reset_link}\n\n"

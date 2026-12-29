@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui";
 export default function EditProfile() {
   return (
     <>
-      <PageHeader title="Edit profile" description="Update how you appear across Premier University." />
+      <PageHeader title="Edit profile" description="Update how you appear across Learn." />
       <AccountCard />
     </>
   );

@@ -17,7 +17,7 @@ const caveat = Caveat({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Premier University — Learning today. Leading tomorrow.", template: "%s · Premier University" },
+  title: { default: "Learn — Learning today. Leading tomorrow.", template: "%s · Learn" },
   description: "Online courses taught by practitioners. Learn at your own pace and track your progress.",
 };
 

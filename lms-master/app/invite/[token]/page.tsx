@@ -91,7 +91,7 @@ export default function AcceptInvite() {
     <Shell>
       <p className="text-sm font-medium text-brand-600">You&apos;re invited</p>
       <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-        Join Premier University{d.display_name ? `, ${d.display_name}` : ""}
+        Join Learn{d.display_name ? `, ${d.display_name}` : ""}
       </h1>
       <p className="mt-2 text-sm text-slate-500">
         <strong className="text-slate-800">{inviter}</strong> invited you to join as <Badge tone="blue">{d.role_name}</Badge>

@@ -114,7 +114,7 @@ export default function Login() {
             ))}
           </ul>
         </div>
-        <p className="relative mt-12 text-xs font-medium text-white/70">© {new Date().getFullYear()} Premier University</p>
+        <p className="relative mt-12 text-xs font-medium text-white/70">© {new Date().getFullYear()} Learn</p>
       </section>
 
       {/* Form */}
@@ -122,7 +122,7 @@ export default function Login() {
         <div className="w-full max-w-[420px]">
           <div className="mb-10 lg:hidden"><Brand /></div>
           <h1 className="text-price font-medium">{register ? "Create your account" : "Welcome back"}</h1>
-          <p className="mt-3 text-base text-slate-500">{register ? "Start learning in less than a minute." : "Sign in to continue to Premier University."}</p>
+          <p className="mt-3 text-base text-slate-500">{register ? "Start learning in less than a minute." : "Sign in to continue to Learn."}</p>
 
           <div className="mt-6">
             <Tabs<Mode> value={mode} options={["login", "register"]} labels={{ login: "Sign in", register: "Create account" }} onChange={switchTo} />
@@ -178,7 +178,7 @@ export default function Login() {
           </form>
 
           <p className="mt-6 text-center text-sm text-slate-500">
-            {register ? "Already have an account? " : "New to Premier University? "}
+            {register ? "Already have an account? " : "New to Learn? "}
             <button type="button" className="font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:decoration-primary" onClick={() => switchTo(register ? "login" : "register")}>
               {register ? "Sign in" : "Create an account"}
             </button>

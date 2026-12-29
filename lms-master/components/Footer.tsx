@@ -39,7 +39,7 @@ export default function Footer() {
         </div>
         <div className="mx-6 flex flex-col gap-2 border-t border-divider-dark py-6 text-xs font-medium text-white/70 sm:mx-12 sm:flex-row sm:justify-between">
           <p>Courses taught by people who do the work.</p>
-          <p>© {new Date().getFullYear()} Premier University. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Learn. All rights reserved.</p>
         </div>
       </div>
     </footer>
