@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.email import send_email
+from app.core.email_templates import render_email
 from app.core.security import hash_password
 from app.models.identity import AuthIdentity, User, UserInvitation
 from app.models.rbac import Role
@@ -74,14 +75,22 @@ async def _send(db: AsyncSession, inv: UserInvitation, raw_token: str, inviter: 
         "You can change it any time from Password & security in your account.\n"
     )
     e = html.escape
-    body = f"""<div style="font-family:system-ui,sans-serif;max-width:520px;margin:auto;color:#0f172a">
-  <p style="font-size:18px;font-weight:600;color:#2d2d2d">Learn</p>
-  <p>{e(greeting)}</p>
-  <p><strong>{e(inviter.display_name)}</strong> has invited you to join Learn as <strong>{e(role)}</strong>.</p>
-  <p style="margin:28px 0"><a href="{e(link)}" style="background:#1a73ab;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:600">Accept invitation</a></p>
-  <p>After accepting, sign in with <strong>{e(inv.email)}</strong>. Your first password isn't in this email: ask {e(inviter.display_name)} for it. You can change it any time from <em>Password &amp; security</em> in your account.</p>
-  <p style="color:#64748b;font-size:13px">This link works for {days} days. If you weren't expecting this, you can ignore it.</p>
-</div>"""
+    body = render_email(
+        preheader=f"{inviter.display_name} invited you to join Learn as {role}.",
+        eyebrow="Invitation",
+        heading="You're invited to join Learn",
+        paragraphs=[
+            e(greeting),
+            f"<strong>{e(inviter.display_name)}</strong> has invited you to join Learn as <strong>{e(role)}</strong>.",
+        ],
+        button_text="Accept invitation",
+        button_url=link,
+        details=[("Sign in with", inv.email), ("Your role", role), ("Link works for", f"{days} days")],
+        note=(
+            f"Your first password isn't in this email: ask {inviter.display_name} for it. You can change it any "
+            "time from Password & security in your account. If you weren't expecting this, you can ignore it."
+        ),
+    )
     return await asyncio.to_thread(
         send_email, inv.email, f"You're invited to join Learn as {role}", text, body
     )

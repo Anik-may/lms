@@ -10,6 +10,7 @@ import urllib.request
 from email.message import EmailMessage
 
 from app.core.config import settings
+from app.core.email_templates import render_email
 
 logger = logging.getLogger("app.email")
 logger.setLevel(logging.INFO)
@@ -101,12 +102,22 @@ def send_email(to_email: str, subject: str, text: str, html: str | None = None) 
 
 def send_password_reset_email(to_email: str, raw_token: str) -> None:
     reset_link = f"{settings.frontend_base_url}/reset-password?token={raw_token}"
+    minutes = settings.password_reset_token_expire_minutes
     logger.info("Password reset link for %s: %s", to_email, reset_link)
     send_email(
         to_email,
         "Reset your Learn password",
         f"Someone asked to reset the password for {to_email}.\n\n"
-        f"Choose a new password here (the link expires in "
-        f"{settings.password_reset_token_expire_minutes} minutes):\n{reset_link}\n\n"
+        f"Choose a new password here (the link expires in {minutes} minutes):\n{reset_link}\n\n"
         "If this wasn't you, ignore this email.",
+        render_email(
+            preheader=f"Choose a new password. The link expires in {minutes} minutes.",
+            eyebrow="Password reset",
+            heading="Reset your password",
+            paragraphs=["Someone asked to reset the password for your Learn account. Choose a new one with the button below."],
+            button_text="Choose a new password",
+            button_url=reset_link,
+            details=[("Account", to_email), ("Link expires in", f"{minutes} minutes")],
+            note="If this wasn't you, ignore this email. Your password stays the same.",
+        ),
     )
