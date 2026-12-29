@@ -21,21 +21,53 @@ const perks = [
 
 type Mode = "login" | "register";
 
+// Public demo: when both are set at build time, the sign-in form opens with this account
+// filled in and the password visible, so a visitor can get in with one click. They end up
+// in the client bundle, so only ever point them at an account that is meant to be public.
+const DEMO_EMAIL = process.env.NEXT_PUBLIC_DEMO_EMAIL || "";
+const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD || "";
+const DEMO = Boolean(DEMO_EMAIL && DEMO_PASSWORD);
+const demoFields = { email: DEMO_EMAIL, password: DEMO_PASSWORD };
+const blankFields = { email: "", password: "" };
+
 export default function Login() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("login");
-  const [f, setF] = useState({ email: "", password: "", display_name: "" });
+  const [f, setF] = useState({ ...(DEMO ? demoFields : blankFields), display_name: "" });
   const [err, setErr] = useState("");
-  const [show, setShow] = useState(false);
+  const [show, setShow] = useState(DEMO);
   const [busy, setBusy] = useState(false);
   const { me } = useMe();
+
+  const usingDemo = DEMO && f.email === DEMO_EMAIL && f.password === DEMO_PASSWORD;
+
+  // The demo account belongs on the sign-in tab only: nobody should register with it, and
+  // a password someone types for themselves starts out hidden as usual.
+  function switchTo(m: Mode) {
+    setMode(m);
+    setErr("");
+    if (!DEMO) return;
+    if (m === "register") {
+      setShow(false);
+      if (usingDemo) setF({ ...f, ...blankFields });
+    } else if (!f.email && !f.password) {
+      setShow(true);
+      setF({ ...f, ...demoFields });
+    }
+  }
 
   // "Join for free" links here with ?mode=register; an accepted invite with ?email=.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    if (q.get("mode") === "register") setMode("register"); // eslint-disable-line react-hooks/set-state-in-effect
     const email = q.get("email");
-    if (email) setF((v) => ({ ...v, email }));
+    const toRegister = q.get("mode") === "register";
+    if (toRegister) setMode("register"); // eslint-disable-line react-hooks/set-state-in-effect
+    // The demo account is only for a plain sign-in: registering, or arriving with another
+    // address (an accepted invite), starts from that person's own details instead.
+    if (toRegister || email) {
+      setF((v) => ({ ...v, ...(DEMO ? blankFields : {}), ...(email ? { email } : {}) }));
+      setShow(false);
+    }
   }, []);
 
   // Already signed in: nothing to do here.
@@ -64,11 +96,6 @@ export default function Login() {
   }
 
   const register = mode === "register";
-  const switchTo = (m: Mode) => {
-    setMode(m);
-    setErr("");
-  };
-
   return (
     <main className="grid min-h-dvh gap-2 bg-white p-2 lg:grid-cols-[56.1fr_43.9fr]">
       {/* Brand panel */}
@@ -100,6 +127,10 @@ export default function Login() {
           <div className="mt-6">
             <Tabs<Mode> value={mode} options={["login", "register"]} labels={{ login: "Sign in", register: "Create account" }} onChange={switchTo} />
           </div>
+
+          {usingDemo && !register && (
+            <Alert tone="info" className="mt-6">Demo admin account is filled in for you. Just press Sign in.</Alert>
+          )}
 
           <form onSubmit={submit} className="mt-6 space-y-4">
             {register && (

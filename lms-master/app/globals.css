@@ -156,6 +156,39 @@
   }
 }
 
+/*
+ * Tickets. A notched panel (.notch-y) with a dotted tear line between its two bites:
+ * put a .tear-line inside it. --dot is the colour of the dots.
+ */
+.tear-line {
+  position: absolute;
+  left: var(--at);
+  top: calc(var(--bite) + 0.5rem);
+  bottom: calc(var(--bite) + 0.5rem);
+  width: 4px;
+  translate: -50% 0;
+  background: radial-gradient(circle, var(--dot, rgb(0 0 0 / 0.28)) 1.5px, #0000 2px) center top / 4px 10px repeat-y;
+}
+
+/* The hero's dark preview panel: the big card sits in the ticket, the small one in its stub. */
+.hero-ticket {
+  --bite: 1.25rem;
+  --at: 70%;
+  --dot: rgb(255 255 255 / 0.4);
+}
+.hero-ticket .tear-line {
+  display: none;
+}
+@media (width >= 40rem) {
+  .hero-ticket {
+    /* The stub: 1.25rem of padding, the 11rem card, then half of the 2.5rem gap between the two columns. */
+    --at: calc(100% - 13.5rem);
+  }
+  .hero-ticket .tear-line {
+    display: block;
+  }
+}
+
 /* Mobile navigation: full-screen warm-grey panel (see Navbar). */
 .mobile-nav[popover] {
   position: fixed;

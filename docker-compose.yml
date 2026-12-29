@@ -14,6 +14,9 @@ services:
       context: lms-master
       args:
         NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000/api/v1}
+        # Public demo sign-in (see lms-master/Dockerfile). Leave unset for a normal login form.
+        NEXT_PUBLIC_DEMO_EMAIL: ${DEMO_EMAIL:-}
+        NEXT_PUBLIC_DEMO_PASSWORD: ${DEMO_PASSWORD:-}
     image: lms-web
     container_name: lms-web
     ports:

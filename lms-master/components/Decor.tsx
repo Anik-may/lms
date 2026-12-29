@@ -37,16 +37,28 @@ export function Shape({ name, className }: { name: ShapeName; className?: string
 
 export const SHAPE_ORDER: ShapeName[] = ["star", "ring", "clover", "petal", "xflower"];
 
-/** A row of shape icons with one dark "active" shape, as used above feature titles. */
-export function ShapeRow({ active = 0, count = 4, className, onDark }: { active?: number; count?: number; className?: string; onDark?: boolean }) {
+/**
+ * A row of shape icons with one dark "active" shape, as used above feature titles.
+ * The others are warm grey on white; `onSurface` makes them white, for a grey panel.
+ */
+export function ShapeRow({
+  active = 0,
+  count = 4,
+  className,
+  onDark,
+  onSurface,
+}: {
+  active?: number;
+  count?: number;
+  className?: string;
+  onDark?: boolean;
+  onSurface?: boolean;
+}) {
+  const idle = onDark ? "text-white/25" : onSurface ? "text-white" : "text-surface";
   return (
     <div className={cx("flex gap-3", className)} aria-hidden>
       {SHAPE_ORDER.slice(0, count).map((s, i) => (
-        <Shape
-          key={s}
-          name={s}
-          className={i === active ? (onDark ? "text-accent-soft" : "text-surface-dark") : onDark ? "text-white/25" : "text-surface"}
-        />
+        <Shape key={s} name={s} className={i === active ? (onDark ? "text-accent-soft" : "text-surface-dark") : idle} />
       ))}
     </div>
   );
