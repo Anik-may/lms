@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     smtp_security: Literal["none", "starttls", "ssl"] = "starttls"
     email_from: str = "Learn <no-reply@learn.local>"
+    # Gmail API over HTTPS, used instead of SMTP when all three are set. For hosts that block
+    # the SMTP ports (Render's free tier does). email_from must then be that Gmail address.
+    gmail_client_id: str | None = None
+    gmail_client_secret: str | None = None
+    gmail_refresh_token: str | None = None
 
     invitation_expire_days: int = 7
 
