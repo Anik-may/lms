@@ -1,0 +1,86 @@
+name: Deploy
+
+# Every push to main goes live on Render. Only the service whose folder changed is rebuilt:
+#   lms-master/   -> web  (lms-web)
+#   lms_backend/  -> API  (lms-api)
+# "Run workflow" in the Actions tab redeploys by hand, whatever changed.
+#
+# Needs two repository secrets holding the Render deploy hook URLs
+# (Render dashboard -> service -> Settings -> Deploy Hook):
+#   RENDER_WEB_DEPLOY_HOOK, RENDER_API_DEPLOY_HOOK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      service:
+        description: Which service to redeploy
+        type: choice
+        options: [both, web, api]
+        default: both
+
+# One deploy at a time; a newer push waits for the running one instead of cancelling it
+# half way through telling Render what to build.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Work out which services changed
+        id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          CHOICE: ${{ inputs.service }}
+        run: |
+          web=false
+          api=false
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            case "$CHOICE" in
+              web) web=true ;;
+              api) api=true ;;
+              *) web=true; api=true ;;
+            esac
+          elif files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" 2>/dev/null); then
+            if echo "$files" | grep -q '^lms-master/'; then web=true; fi
+            if echo "$files" | grep -q '^lms_backend/'; then api=true; fi
+          else
+            # No usable previous commit (first push, force push): rebuild both to be safe.
+            web=true
+            api=true
+          fi
+          echo "web=$web" >> "$GITHUB_OUTPUT"
+          echo "api=$api" >> "$GITHUB_OUTPUT"
+          echo "Deploy web: $web, API: $api" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Deploy web
+        if: steps.changed.outputs.web == 'true'
+        env:
+          HOOK: ${{ secrets.RENDER_WEB_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "::error::Secret RENDER_WEB_DEPLOY_HOOK is not set"; exit 1; fi
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 --max-time 30 "$HOOK"
+          echo
+          echo "Render accepted the web deploy. The build takes a few minutes; watch it in the Render dashboard." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Deploy API
+        if: steps.changed.outputs.api == 'true'
+        env:
+          HOOK: ${{ secrets.RENDER_API_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "::error::Secret RENDER_API_DEPLOY_HOOK is not set"; exit 1; fi
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 --max-time 30 "$HOOK"
+          echo
+          echo "Render accepted the API deploy. The build takes a few minutes; watch it in the Render dashboard." >> "$GITHUB_STEP_SUMMARY"
